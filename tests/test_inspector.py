@@ -168,10 +168,8 @@ def test_inspector_lists_tasks(scheduler):
 def test_log_pane(scheduler, monkeypatch):
     crontask_logger = logging.getLogger("crontask")
     apscheduler_logger = logging.getLogger("apscheduler")
-    lock_logger = logging.getLogger("apscheduler.executors.lock")
-    monkeypatch.setattr(crontask_logger, "level", logging.WARNING)
+    monkeypatch.setattr(crontask_logger, "level", logging.INFO)
     monkeypatch.setattr(apscheduler_logger, "level", logging.ERROR)
-    monkeypatch.setattr(lock_logger, "level", logging.WARNING)
     stream_handler = logging.StreamHandler(sys.__stderr__)
     other_handler = logging.StreamHandler(io.StringIO())
     null_handler = logging.NullHandler()
@@ -182,22 +180,20 @@ def test_log_pane(scheduler, monkeypatch):
         with InspectorSession(scheduler) as session:
             app = session.app
             assert crontask_logger.level == logging.INFO
-            assert apscheduler_logger.level == logging.INFO
+            assert apscheduler_logger.level == logging.ERROR
             assert stream_handler not in crontask_logger.handlers
             assert other_handler in crontask_logger.handlers
             assert null_handler in crontask_logger.handlers
             log = app.query_one("#logs", RichLog)
             assert log.border_title == "Logs"
             logging.getLogger("crontask.test").info("visible log line")
-            logging.getLogger("apscheduler.executors.lock").info(
-                "crontask.utils.lock.extend"
-            )
+            logging.getLogger("crontask.test").debug("hidden log line")
             session.pause()
             text = "\n".join(line.text for line in log.lines)
             assert "Starting scheduler…" in text
             assert "visible log line" in text
-            assert "crontask.utils.lock.extend" not in text
-        assert crontask_logger.level == logging.WARNING
+            assert "hidden log line" not in text
+        assert crontask_logger.level == logging.INFO
         assert apscheduler_logger.level == logging.ERROR
         assert stream_handler in crontask_logger.handlers
         assert other_handler in crontask_logger.handlers

@@ -82,7 +82,6 @@ class InspectorApp(App):
         self.enqueuing: set[str] = set()
         self._rich_log_handler = RichLogHandler(self)
         self._handlers: list[tuple[logging.Logger, logging.StreamHandler]] = []
-        self._logger_levels: dict[str, int] = {}
         self._detail_text = ""
 
     def compose(self) -> ComposeResult:
@@ -111,10 +110,6 @@ class InspectorApp(App):
                 ):
                     logger.removeHandler(handler)
                     self._handlers.append((logger, handler))
-        for name in ("apscheduler", "crontask"):
-            log = logging.getLogger(name)
-            self._logger_levels[name] = log.level
-            log.setLevel(logging.INFO)
         logging.getLogger().addHandler(self._rich_log_handler)
         table = self.query_one(DataTable)
         table.add_columns(
@@ -141,8 +136,6 @@ class InspectorApp(App):
         logging.getLogger().removeHandler(self._rich_log_handler)
         for logger, handler in self._handlers:
             logger.addHandler(handler)
-        for name, level in self._logger_levels.items():
-            logging.getLogger(name).setLevel(level)
 
     @on(LogTextMessage)
     def on_log_text(self, event: LogTextMessage) -> None:
