@@ -168,8 +168,10 @@ def test_inspector_lists_tasks(scheduler):
 def test_log_pane(scheduler, monkeypatch):
     crontask_logger = logging.getLogger("crontask")
     apscheduler_logger = logging.getLogger("apscheduler")
+    lock_logger = logging.getLogger("apscheduler.executors.lock")
     monkeypatch.setattr(crontask_logger, "level", logging.WARNING)
     monkeypatch.setattr(apscheduler_logger, "level", logging.ERROR)
+    monkeypatch.setattr(lock_logger, "level", logging.WARNING)
     stream_handler = logging.StreamHandler(sys.__stderr__)
     other_handler = logging.StreamHandler(io.StringIO())
     null_handler = logging.NullHandler()
@@ -187,7 +189,9 @@ def test_log_pane(scheduler, monkeypatch):
             log = app.query_one("#logs", RichLog)
             assert log.border_title == "Logs"
             logging.getLogger("crontask.test").info("visible log line")
-            logging.getLogger("crontask.test").info("crontask.utils.lock.extend")
+            logging.getLogger("apscheduler.executors.lock").info(
+                "crontask.utils.lock.extend"
+            )
             session.pause()
             text = "\n".join(line.text for line in log.lines)
             assert "Starting scheduler…" in text

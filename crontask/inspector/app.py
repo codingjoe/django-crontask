@@ -34,8 +34,6 @@ class RichLogHandler(logging.Handler):
         )
 
     def emit(self, record: logging.LogRecord) -> None:
-        if "crontask.utils.lock.extend" in record.getMessage():
-            return
         self.app.post_message(LogTextMessage(self.format(record)))
 
 

@@ -1,7 +1,9 @@
 import importlib
+import logging
 import signal
 import sys
 
+from apscheduler.executors.pool import ThreadPoolExecutor
 from apscheduler.schedulers.background import BackgroundScheduler
 from apscheduler.triggers.interval import IntervalTrigger
 from django.apps import apps
@@ -29,6 +31,7 @@ class Command(BaseCommand):
     """Run task scheduler for all tasks with the `cron` decorator."""
 
     help = __doc__
+    LOCK_EXECUTOR_ALIAS = "lock"
 
     def add_arguments(self, parser):
         parser.add_argument(
@@ -67,11 +70,22 @@ class Command(BaseCommand):
             self.stderr.write("Another scheduler is already running.")
 
     def add_lock_refresh_job(self, lock, scheduler):
+        # Periodically extend TTL of lock if needed
+        # https://redis-py.readthedocs.io/en/stable/lock.html#redis.lock.Lock.extend
+        # A dedicated executor scopes the log level to the lock job only.
+        scheduler.add_executor(
+            ThreadPoolExecutor(max_workers=1),
+            self.LOCK_EXECUTOR_ALIAS,
+        )
+        logging.getLogger(f"apscheduler.executors.{self.LOCK_EXECUTOR_ALIAS}").setLevel(
+            logging.WARNING
+        )
         scheduler.add_job(
             utils.extend_lock,
             IntervalTrigger(seconds=conf.get_settings().LOCK_REFRESH_INTERVAL),
             args=(lock, scheduler),
             name="crontask.utils.lock.extend",
+            executor=self.LOCK_EXECUTOR_ALIAS,
         )
 
     def launch_inspector(self, lock, scheduler):
