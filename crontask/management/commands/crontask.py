@@ -73,11 +73,12 @@ class Command(BaseCommand):
         self.stdout.write(self.style.SUCCESS("Starting scheduler…"))
         # Periodically extend TTL of lock if needed
         # https://redis-py.readthedocs.io/en/stable/lock.html#redis.lock.Lock.extend
+        utils.LockJobLogFilter.install()
         scheduler.add_job(
             utils.extend_lock,
             IntervalTrigger(seconds=conf.get_settings().LOCK_REFRESH_INTERVAL),
             args=(lock, scheduler),
-            name="crontask.utils.lock.extend",
+            name=utils.LockJobLogFilter.JOB_NAME,
         )
         try:
             scheduler.start()
