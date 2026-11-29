@@ -2,6 +2,7 @@ import importlib
 import signal
 import sys
 
+from apscheduler.executors.pool import ThreadPoolExecutor
 from apscheduler.triggers.interval import IntervalTrigger
 from django.apps import apps
 from django.core.management import BaseCommand
@@ -73,12 +74,18 @@ class Command(BaseCommand):
         self.stdout.write(self.style.SUCCESS("Starting scheduler…"))
         # Periodically extend TTL of lock if needed
         # https://redis-py.readthedocs.io/en/stable/lock.html#redis.lock.Lock.extend
+        # A dedicated executor scopes the log filter to the lock job only.
+        scheduler.add_executor(
+            ThreadPoolExecutor(max_workers=1),
+            utils.LockJobLogFilter.EXECUTOR_ALIAS,
+        )
         utils.LockJobLogFilter.install()
         scheduler.add_job(
             utils.extend_lock,
             IntervalTrigger(seconds=conf.get_settings().LOCK_REFRESH_INTERVAL),
             args=(lock, scheduler),
             name=utils.LockJobLogFilter.JOB_NAME,
+            executor=utils.LockJobLogFilter.EXECUTOR_ALIAS,
         )
         try:
             scheduler.start()

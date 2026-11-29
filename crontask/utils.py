@@ -41,12 +41,13 @@ else:
 class LockJobLogFilter(logging.Filter):
     """Suppress APScheduler info logs for the lock extension job."""
 
+    EXECUTOR_ALIAS = "lock"
     JOB_NAME = "crontask.utils.lock.extend"
 
     @classmethod
     def install(cls):
-        """Add the filter to the default APScheduler executor logger."""
-        logger = logging.getLogger("apscheduler.executors.default")
+        """Add the filter to the lock executor logger."""
+        logger = logging.getLogger(f"apscheduler.executors.{cls.EXECUTOR_ALIAS}")
         if not any(isinstance(item, cls) for item in logger.filters):
             logger.addFilter(cls())
 

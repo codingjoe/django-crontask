@@ -119,6 +119,11 @@ class Testcrontask:
         with io.StringIO() as stdout:
             call_command("crontask", stdout=stdout)
             assert "Starting scheduler…" in stdout.getvalue()
+        scheduler.add_executor.assert_called_once()
+        assert (
+            scheduler.add_job.call_args.kwargs["executor"]
+            == utils.LockJobLogFilter.EXECUTOR_ALIAS
+        )
         scheduler.start.assert_called_once()
 
     def test_handle__keyboard_interrupt(self, monkeypatch):

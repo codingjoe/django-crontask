@@ -42,7 +42,7 @@ class TestLockJobLogFilter:
     @staticmethod
     def create_record(level, job_name):
         return logging.LogRecord(
-            name="apscheduler.executors.default",
+            name=f"apscheduler.executors.{utils.LockJobLogFilter.EXECUTOR_ALIAS}",
             level=level,
             pathname=__file__,
             lineno=0,
@@ -75,7 +75,9 @@ class TestLockJobLogFilter:
     def test_install__idempotent(self):
         utils.LockJobLogFilter.install()
         utils.LockJobLogFilter.install()
-        logger = logging.getLogger("apscheduler.executors.default")
+        logger = logging.getLogger(
+            f"apscheduler.executors.{utils.LockJobLogFilter.EXECUTOR_ALIAS}"
+        )
         assert (
             sum(isinstance(item, utils.LockJobLogFilter) for item in logger.filters)
             == 1
