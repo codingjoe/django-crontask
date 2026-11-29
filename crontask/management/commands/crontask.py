@@ -47,7 +47,9 @@ class Command(BaseCommand):
     def handle(self, *args, **options):
         if not options["no_task_loading"]:
             self.load_tasks(options)
-        if not options["no_heartbeat"]:
+        if options["no_heartbeat"]:
+            self.remove_heartbeat_job()
+        else:
             importlib.import_module("crontask.tasks")
             self.stdout.write("Scheduling heartbeat.")
         try:
@@ -98,6 +100,13 @@ class Command(BaseCommand):
             self.stdout.write(self.style.NOTICE("Shutting down scheduler…"))
             scheduler.shutdown()
 
+    def remove_heartbeat_job(self):
+        """Remove a heartbeat job registered before the command started."""
+        if module := sys.modules.get("crontask.tasks"):
+            for job in scheduler.get_jobs():
+                if job.func == module.heartbeat.enqueue:
+                    scheduler.remove_job(job.id)
+
     def load_tasks(self, options):
         """
         Load all tasks modules within installed apps.
@@ -107,7 +116,7 @@ class Command(BaseCommand):
         """
         for app in apps.get_app_configs():
             if app.name == "crontask":
-                # Our heartbeat is loaded earlier
+                # The heartbeat is registered separately.
                 continue
             if app.ready:
                 try:

@@ -1,3 +1,4 @@
+import importlib
 import io
 import logging
 import signal
@@ -5,7 +6,7 @@ import sys
 from unittest.mock import Mock, patch
 
 import pytest
-from crontask import utils
+from crontask import scheduler, tasks, utils
 from crontask.management.commands import crontask
 from django.core.management import call_command
 from django.test.utils import isolate_apps
@@ -26,10 +27,13 @@ class Testcrontask:
         )
 
     def test_default(self, patch_launch):
+        scheduler.remove_all_jobs()
+        importlib.reload(tasks)
         with io.StringIO() as stdout:
             call_command("crontask", stdout=stdout)
             assert "Loaded tasks from tests.testapp." in stdout.getvalue()
             assert "Scheduling heartbeat." in stdout.getvalue()
+        assert [job.name for job in scheduler.get_jobs()].count("heartbeat") == 1
 
     def test_no_task_loading(self, patch_launch):
         with io.StringIO() as stdout:
@@ -37,11 +41,27 @@ class Testcrontask:
             assert "Loaded tasks from tests.testapp." not in stdout.getvalue()
             assert "Scheduling heartbeat." in stdout.getvalue()
 
-    def test_no_heartbeat(self, patch_launch):
+    def test_no_heartbeat__removes_registered_job(self, patch_launch):
+        scheduler.remove_all_jobs()
+        importlib.reload(tasks)
         with io.StringIO() as stdout:
             call_command("crontask", "--no-heartbeat", stdout=stdout)
             assert "Loaded tasks from tests.testapp." in stdout.getvalue()
             assert "Scheduling heartbeat." not in stdout.getvalue()
+        assert "heartbeat" not in [job.name for job in scheduler.get_jobs()]
+
+    def test_no_heartbeat__without_import(self, patch_launch, monkeypatch):
+        scheduler.remove_all_jobs()
+        monkeypatch.delitem(sys.modules, "crontask.tasks")
+        with io.StringIO() as stdout:
+            call_command(
+                "crontask",
+                "--no-heartbeat",
+                "--no-task-loading",
+                stdout=stdout,
+            )
+            assert "Scheduling heartbeat." not in stdout.getvalue()
+        assert not scheduler.get_jobs()
 
     @pytest.mark.parametrize("tasks_path", ["tasks.py", "tasks/__init__.py"])
     @pytest.mark.parametrize(
