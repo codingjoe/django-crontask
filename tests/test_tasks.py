@@ -1,4 +1,5 @@
 import datetime
+import importlib
 import zoneinfo
 from unittest.mock import Mock
 
@@ -16,6 +17,12 @@ def test_heartbeat(caplog):
     with caplog.at_level("INFO"):
         tasks.heartbeat.func()
     assert "ﮩ٨ـﮩﮩ٨ـ♡ﮩ٨ـﮩﮩ٨ـ" in caplog.text
+
+
+def test_heartbeat__import_registers():
+    scheduler.remove_all_jobs()
+    importlib.reload(tasks)
+    assert [job.name for job in scheduler.get_jobs()] == ["heartbeat"]
 
 
 def test_my_task(caplog):
