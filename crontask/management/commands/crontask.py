@@ -1,4 +1,5 @@
 import importlib
+import logging
 import signal
 import sys
 
@@ -29,6 +30,7 @@ class Command(BaseCommand):
     """Run task scheduler for all tasks with the `cron` decorator."""
 
     help = __doc__
+    LOCK_EXECUTOR_ALIAS = "lock"
 
     def add_arguments(self, parser):
         parser.add_argument(
@@ -74,18 +76,20 @@ class Command(BaseCommand):
         self.stdout.write(self.style.SUCCESS("Starting scheduler…"))
         # Periodically extend TTL of lock if needed
         # https://redis-py.readthedocs.io/en/stable/lock.html#redis.lock.Lock.extend
-        # A dedicated executor scopes the log filter to the lock job only.
+        # A dedicated executor scopes the log level to the lock job only.
         scheduler.add_executor(
             ThreadPoolExecutor(max_workers=1),
-            utils.LockJobLogFilter.EXECUTOR_ALIAS,
+            self.LOCK_EXECUTOR_ALIAS,
         )
-        utils.LockJobLogFilter.install()
+        logging.getLogger(f"apscheduler.executors.{self.LOCK_EXECUTOR_ALIAS}").setLevel(
+            logging.WARNING
+        )
         scheduler.add_job(
             utils.extend_lock,
             IntervalTrigger(seconds=conf.get_settings().LOCK_REFRESH_INTERVAL),
             args=(lock, scheduler),
-            name=utils.LockJobLogFilter.JOB_NAME,
-            executor=utils.LockJobLogFilter.EXECUTOR_ALIAS,
+            name="crontask.utils.lock.extend",
+            executor=self.LOCK_EXECUTOR_ALIAS,
         )
         try:
             scheduler.start()

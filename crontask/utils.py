@@ -1,8 +1,6 @@
-import logging
-
 from crontask.conf import get_settings
 
-__all__ = ["LockError", "LockJobLogFilter", "lock"]
+__all__ = ["LockError", "lock"]
 
 
 class FakeLock:
@@ -36,26 +34,6 @@ else:
         pass
 
     lock = FakeLock()
-
-
-class LockJobLogFilter(logging.Filter):
-    """Suppress APScheduler info logs for the lock extension job."""
-
-    EXECUTOR_ALIAS = "lock"
-    JOB_NAME = "crontask.utils.lock.extend"
-
-    @classmethod
-    def install(cls):
-        """Add the filter to the lock executor logger."""
-        logger = logging.getLogger(f"apscheduler.executors.{cls.EXECUTOR_ALIAS}")
-        if not any(isinstance(item, cls) for item in logger.filters):
-            logger.addFilter(cls())
-
-    def filter(self, record: logging.LogRecord) -> bool:
-        if record.levelno >= logging.WARNING:
-            return True
-        job = record.args[0] if isinstance(record.args, tuple) and record.args else None
-        return getattr(job, "name", None) != self.JOB_NAME
 
 
 def extend_lock(lock, scheduler):

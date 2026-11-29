@@ -1,5 +1,3 @@
-import logging
-from types import SimpleNamespace
 from unittest.mock import Mock
 
 import pytest
@@ -36,52 +34,6 @@ def test_extend_lock__error_async_shutdown():
     with pytest.raises(utils.LockError):
         utils.extend_lock(lock, scheduler)
     scheduler.shutdown.assert_called_once_with(wait=False)
-
-
-class TestLockJobLogFilter:
-    @staticmethod
-    def create_record(level, job_name):
-        return logging.LogRecord(
-            name=f"apscheduler.executors.{utils.LockJobLogFilter.EXECUTOR_ALIAS}",
-            level=level,
-            pathname=__file__,
-            lineno=0,
-            msg='Job "%s" executed successfully',
-            args=(SimpleNamespace(name=job_name),),
-            exc_info=None,
-        )
-
-    def test_filter__lock_job(self):
-        log_filter = utils.LockJobLogFilter()
-        record = self.create_record(
-            logging.INFO,
-            utils.LockJobLogFilter.JOB_NAME,
-        )
-        assert log_filter.filter(record) is False
-
-    def test_filter__other_job(self):
-        log_filter = utils.LockJobLogFilter()
-        record = self.create_record(logging.INFO, "crontask.tasks.heartbeat")
-        assert log_filter.filter(record) is True
-
-    def test_filter__lock_job_error(self):
-        log_filter = utils.LockJobLogFilter()
-        record = self.create_record(
-            logging.ERROR,
-            utils.LockJobLogFilter.JOB_NAME,
-        )
-        assert log_filter.filter(record) is True
-
-    def test_install__idempotent(self):
-        utils.LockJobLogFilter.install()
-        utils.LockJobLogFilter.install()
-        logger = logging.getLogger(
-            f"apscheduler.executors.{utils.LockJobLogFilter.EXECUTOR_ALIAS}"
-        )
-        assert (
-            sum(isinstance(item, utils.LockJobLogFilter) for item in logger.filters)
-            == 1
-        )
 
 
 class TestFakeLock:
