@@ -56,19 +56,15 @@ class CronTaskOverview:
 
     @classmethod
     def from_jobs(cls, jobs: Iterable[Job]) -> list[CronTaskOverview]:
-        return sorted(
-            (
-                cls(task=task, job=job)
-                for job in jobs
-                if isinstance(task := getattr(job.func, "__self__", None), Task)
-            ),
-            key=lambda overview: overview.task.module_path,
-        )
+        return [
+            cls(task=task, job=job)
+            for job in jobs
+            if isinstance(task := getattr(job.func, "__self__", None), Task)
+        ]
 
 
 class InspectorApp(App):
     TITLE = "crontask"
-    SUB_TITLE = "cron task inspector"
     CSS_PATH = "inspector.tcss"
     BINDINGS = [
         ("q", "quit", "Quit"),
@@ -79,13 +75,12 @@ class InspectorApp(App):
         super().__init__()
         self.scheduler = scheduler
         self.overviews: dict[str, CronTaskOverview] = {}
-        self.enqueuing: set[str] = set()
         self._rich_log_handler = RichLogHandler(self)
         self._handlers: list[tuple[logging.Logger, logging.StreamHandler]] = []
         self._detail_text = ""
 
     def compose(self) -> ComposeResult:
-        yield Header(show_clock=True)
+        yield Header()
         with Horizontal(id="split"):
             with Vertical(id="tasks-pane"):
                 yield DataTable(id="tasks", cursor_type="row")
@@ -117,7 +112,6 @@ class InspectorApp(App):
         )
         logs = self.query_one("#logs", RichLog)
         logs.border_title = "Logs"
-        logs.write("Starting scheduler…")
         self.overviews = {
             overview.job.id: overview
             for overview in CronTaskOverview.from_jobs(self.scheduler.get_jobs())
@@ -152,10 +146,6 @@ class InspectorApp(App):
             return None
         return self.overviews.get(table.ordered_rows[table.cursor_row].key.value)
 
-    @on(DataTable.RowHighlighted)
-    def on_row_highlighted(self) -> None:
-        self.update_detail()
-
     def refresh_next_enqueue(self) -> None:
         table = self.query_one(DataTable)
         for job_id, overview in self.overviews.items():
@@ -183,16 +173,9 @@ class InspectorApp(App):
             self.query_one("#detail", Static).update(text)
 
     def action_enqueue(self) -> None:
-        if (overview := self.selected) is not None and (
-            task_id := overview.task.module_path
-        ) not in self.enqueuing:
-            self.enqueuing.add(task_id)
+        if (overview := self.selected) is not None:
             self.run_worker(lambda: self.enqueue_task(overview), thread=True)
 
     def enqueue_task(self, overview: CronTaskOverview) -> None:
-        task_id = overview.task.module_path
-        try:
-            overview.task.enqueue()
-        finally:
-            self.enqueuing.discard(task_id)
-        self.notify(f"Enqueued {task_id}.")
+        overview.task.enqueue()
+        self.notify(f"Enqueued {overview.task.module_path}.")
