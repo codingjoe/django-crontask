@@ -134,10 +134,8 @@ class InspectorApp(App):
     @on(LogTextMessage)
     def on_log_text(self, event: LogTextMessage) -> None:
         log = self.query_one("#logs", RichLog)
-        log.write(
-            event.text,
-            width=max(1, log.scrollable_content_region.width - 1),
-        )
+        width = log.scrollable_content_region.width - 1
+        log.write(event.text, width=width if width > 0 else None)
 
     @property
     def selected(self) -> CronTaskOverview | None:
