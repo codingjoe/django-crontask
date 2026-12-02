@@ -99,6 +99,15 @@ except ImportError:
 else:
     CRONTASK["REDIS_URL"] = os.getenv("REDIS_URL", "redis:///0")
 
+try:
+    import psycopg  # noqa
+except ImportError:
+    pass
+else:
+    # Tests are skipped unless a server is provided via the environment.
+    if url := os.getenv("POSTGRES_URL"):
+        CRONTASK["POSTGRES_URL"] = url
+
 # Password validation
 # https://docs.djangoproject.com/en/4.2/ref/settings/#auth-password-validators
 

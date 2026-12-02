@@ -35,7 +35,20 @@ jobs:
           - "" # We try a run without any extras
           - "--extra sentry"
           - "--extra redis"
+          - "--extra postgres"
+          - "--extra redis --extra postgres" # Redis takes precedence
     runs-on: ${{ matrix.os }}
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_PASSWORD: postgres
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 10s --health-timeout 5s --health-retries 5
+        ports:
+          - 5432:5432
+    env:
+      POSTGRES_URL: postgres://postgres:postgres@localhost:5432/postgres
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v7

@@ -65,6 +65,41 @@ CRONTASK = {
 }
 ```
 
+### Setup PostgreSQL as a lock backend (optional)
+
+If you run your tasks on PostgreSQL, you can use PostgreSQL as a lock backend
+as well. The lock backend is used to prevent multiple instances of the
+scheduler from running at the same time. This is important if you have
+multiple instances of your application running.
+
+```ShellSession
+python3 -m pip install django-crontask[postgres]
+```
+
+```python
+# settings.py
+CRONTASK = {
+    "POSTGRES_URL": "postgres://localhost:5432/mydatabase",
+}
+```
+
+> [!TIP]
+> If your tasks are stored in the same PostgreSQL database, use the
+> connection string of your `DATABASES["default"]` entry.
+
+> [!NOTE]
+> The lock is a session-level advisory lock. As such, it is released when
+> the database connection is closed — also when the scheduler process
+> crashes. There is no TTL, i.e. the `LOCK_TIMEOUT` setting is ignored.
+
+> [!WARNING]
+> Point the `POSTGRES_URL` directly at your primary database. Connection
+> poolers in transaction mode, such as PgBouncer, break session-level
+> advisory locks.
+
+If both `REDIS_URL` and `POSTGRES_URL` are configured, Redis takes
+precedence.
+
 ## Usage
 
 ```python

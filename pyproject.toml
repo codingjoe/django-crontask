@@ -46,6 +46,7 @@ name = "Jacqueline Kraus"
 email = "jacquelinekraus1992@gmail.com"
 [project.optional-dependencies]
 redis = [ "redis" ]
+postgres = [ "psycopg[binary]" ]
 sentry = [ "sentry-sdk" ]
 [project.urls]
 Changelog = "https://github.com/codingjoe/django-crontask/releases"
