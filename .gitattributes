@@ -2,3 +2,4 @@
 *-lock.* binary
 **/migrations/*.py linguist-generated
 *.html linguist-language=django
+.github/workflows/actions.lock linguist-generated=true
