@@ -120,7 +120,7 @@ def my_interval_task():
 
 ### Sentry Cron Monitors
 
-If you use [Sentry] suitable tasks will be automatically monitored.
+If you use [Sentry], tasks with supported triggers get a Sentry cron monitor.
 The monitor's slug will be the actor's name. Like `my_task` in the example above.
 
 Certain triggers are not supported by Sentry as well as sub-minute intervals.
